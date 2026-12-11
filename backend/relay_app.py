@@ -131,6 +131,41 @@ def health():
                     "last_push_age_sec": round(time.time() - recv, 1) if recv else None})
 
 
+# ---------- configurator: datasheet PDF upload + pack calculation ----------
+# Pure-Python (pdfminer/pdfplumber/pydantic), so these run on the cloud too.
+@app.route("/api/upload", methods=["POST"])
+def upload_pdf():
+    f = request.files.get("file")
+    if f is None:
+        return jsonify({"error": "No file uploaded"}), 400
+    if not f.filename.lower().endswith(".pdf"):
+        return jsonify({"error": "Only PDF files are allowed"}), 400
+    try:
+        from parser import extract_parameters_from_pdf
+        return jsonify(extract_parameters_from_pdf(f.read()).model_dump())
+    except Exception as e:
+        return jsonify({"error": f"Failed to process PDF: {e}"}), 500
+
+
+@app.route("/api/calculate", methods=["POST"])
+def calculate():
+    data = request.get_json(silent=True) or {}
+    try:
+        s = int(data.get("series_cells", 0))
+        p = int(data.get("parallel_cells", 0))
+    except (TypeError, ValueError):
+        s = p = 0
+    if s <= 0 or p <= 0:
+        return jsonify({"error": "Series and Parallel cells must be positive integers"}), 400
+    try:
+        from schemas import CellParameters
+        from calculator import calculate_pack_data
+        r = calculate_pack_data(CellParameters(**(data.get("cell_parameters") or {})), s, p)
+        return jsonify(r.model_dump() if hasattr(r, "model_dump") else r)
+    except Exception as e:
+        return jsonify({"error": f"Calculation failed: {e}"}), 500
+
+
 @app.route("/api/<path:_any>", methods=["GET", "POST"])
 def pi_only(_any):
     return jsonify({"error": "This feature runs on the Raspberry Pi only (cloud view is read-only)."}), 501

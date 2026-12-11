@@ -2741,6 +2741,8 @@ def calculate():
         from schemas import CellParameters
         cell_obj = CellParameters(**cell_params)
         response_data = calculate_pack_data(cell_obj, series_cells, parallel_cells)
+        if hasattr(response_data, "model_dump"):
+            return jsonify(response_data.model_dump())
         return jsonify({
             "cell": response_data["cell"].model_dump(),
             "pack": response_data["pack"].model_dump(),

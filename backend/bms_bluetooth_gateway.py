@@ -760,7 +760,9 @@ if __name__ == "__main__":
                         help="Polling interval in seconds")
     parser.add_argument("--source", type=str, default="ble",
                         help="Telemetry source tag (default: ble)")
-    
+    parser.add_argument("--verbose", action="store_true",
+                        help="Print extra debug output")
+
     args = parser.parse_args()
     
     print("=" * 60)
